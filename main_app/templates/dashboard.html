@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد مدیریت پروموت</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c1445 0%, #1a237e 50%, #0d1b35 100%);
+            font-family: 'Tahoma', 'Segoe UI', sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+            color: #e0e6f0;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* افکت ذرات پس‌زمینه */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 160, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(90, 130, 255, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(70, 110, 220, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* استایل شیشه‌ای پایه */
+        .glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 1px solid rgba(255, 255, 255, 0.25);
+            border-left: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+        
+        /* هدر */
+        .header {
+            padding: 30px 25px;
+            margin-bottom: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(255, 255, 255, 0.08) 50%,
+                transparent 70%
+            );
+            transform: rotate(45deg);
+            animation: shimmer 8s infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        
+        .header h1 {
+            color: #fff;
+            margin-bottom: 12px;
+            font-size: 30px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header p {
+            color: rgba(224, 230, 240, 0.85);
+            font-size: 15px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* کارت‌های آمار */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 22px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            padding: 28px 24px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+        
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+        
+        .stat-card .label {
+            font-size: 14px;
+            color: rgba(224, 230, 240, 0.75);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .stat-card .value {
+            font-size: 34px;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            letter-spacing: -0.5px;
+        }
+        
+        .stat-card.usd .value { 
+            background: linear-gradient(135deg, #6ee7b7, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-card.afn .value { 
+            background: linear-gradient(135deg, #fbbf24, #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* جدول */
+        .table-container {
+            padding: 28px;
+            overflow-x: auto;
+            margin-bottom: 25px;
+        }
+        
+        .table-container h2 {
+            margin-bottom: 22px;
+            color: #fff;
+            font-size: 23px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        th {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 16px 12px;
+            text-align: right;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 14px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(10px);
+        }
+        
+        th:first-child { border-radius: 0 12px 0 0; }
+        th:last-child { border-radius: 12px 0 0 0; }
+        
+        td {
+            padding: 16px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(224, 230, 240, 0.92);
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        
+        tbody tr {
+            transition: all 0.25s ease;
+        }
+        
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.005);
+        }
+        
+        tbody tr:last-child td:first-child { border-radius: 0 0 0 12px; }
+        tbody tr:last-child td:last-child { border-radius: 0 0 12px 0; }
+        
+        .commission {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(16, 185, 129, 0.15));
+            color: #6ee7b7 !important;
+            font-weight: 700;
+            border-radius: 8px;
+            padding: 4px 10px;
+            display: inline-block;
+            min-width: 70px;
+            text-align: center;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: rgba(224, 230, 240, 0.85);
+            font-size: 16px;
+        }
+        
+        /* دکمه بروزرسانی */
+        .refresh-btn {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(79, 70, 229, 0.9));
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 10px 24px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 
+                0 4px 15px rgba(79, 70, 229, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .refresh-btn:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 1), rgba(67, 56, 202, 0.95));
+            transform: translateY(-2px);
+            box-shadow: 
+                0 8px 25px rgba(79, 70, 229, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* نوت پایین */
+        .note {
+            background: rgba(255, 243, 205, 0.12);
+            border: 1px solid rgba(255, 193, 7, 0.35);
+            color: #fde68a;
+            padding: 16px 20px;
+            border-radius: 16px;
+            margin-top: 10px;
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.7;
+            backdrop-filter: blur(10px);
+        }
+        
+        .note strong {
+            color: #fff;
+            font-weight: 700;
+        }
+        
+        /* اسکرول بار سفارشی */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.7), rgba(79, 70, 229, 0.8));
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.9), rgba(67, 56, 202, 1));
+        }
+        
+        /* ریسپانسیو */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stat-card .value {
+                font-size: 28px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .table-container {
+                padding: 20px 15px;
+            }
+            
+            th, td {
+                font-size: 12px;
+                padding: 12px 8px;
+            }
+            
+            .commission {
+                padding: 3px 8px;
+                font-size: 12px;
+                min-width: 60px;
+            }
+        }
+        
+        /* انیمیشن لودینگ */
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- هدر شیشه‌ای -->
+        <div class="header glass">
+            <h1>📊 داشبورد مدیریت پروموت</h1>
+            <p>مدیریت مشتریان و محاسبه خودکار کمیسیون</p>
+        </div>
+        
+        <!-- کارت‌های آمار -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card glass usd">
+                <div class="label">💰 مجموع اسپانسر (دلار)</div>
+                <div class="value" id="totalUsd">0</div>
+            </div>
+            <div class="stat-card glass afn">
+                <div class="label">🇦🇫 مجموع اسپانسر (افغانی)</div>
+                <div class="value" id="TotalAfn">0</div>
+            </div>
+            <div class="stat-card glass usd">
+                <div class="label">💵 کمیسیون من (دلار)</div>
+                <div class="value" id="totalCommissionUsd">0</div>
+            </div>
+            <div class="stat-card glass afn">
+                <div class="label">🇦🇫 کمیسیون من (افغانی)</div>
+                <div class="value" id="totalCommissionAfn">0</div>
+            </div>
+        </div>
+        
+        <!-- جدول مشتریان -->
+        <div class="table-container glass">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <h2>📋 لیست مشتریان</h2>
+                <button class="refresh-btn" onclick="loadData()">🔄 بروزرسانی</button>
+            </div>
+            <div id="tableContent">
+                <div class="loading">✨ در حال بارگذاری اطلاعات...</div>
+            </div>
+        </div>
+        
+        <!-- نوت راهنما -->
+        <div class="note glass">
+            ℹ️ مدیریت مشتریان فقط در <strong> <a href="/admin" style="color: white;">پنل ادمین</a></strong> امکان‌پذیر است.<br>
+            <strong>قوانین کمیسیون:</strong> کمتر از 1 دلار = 0 | 1 تا 5 دلار = 1 دلار | بیشتر از 5 دلار = 20%
+        </div>
+    </div>
+    
+    <script>
+        async function loadData() {
+            const tableContent = document.getElementById('tableContent');
+            tableContent.innerHTML = '<div class="loading">✨ در حال دریافت اطلاعات...</div>';
+            
+            try {
+                const response = await fetch('/api/data/');
+                const data = await response.json();
+                
+                // بروزرسانی آمار با انیمیشن
+                animateValue('totalUsd', data.summary.total_sponsor_usd);
+                animateValue('TotalAfn', data.summary.total_sponsor_afn);
+                animateValue('totalCommissionUsd', data.summary.total_commission_usd);
+                animateValue('totalCommissionAfn', data.summary.total_commission_afn);
+                
+                // ساخت جدول
+                if (data.customers.length === 0) {
+                    tableContent.innerHTML = '<div class="loading">📭 هیچ مشتری ثبت نشده است</div>';
+                    return;
+                }
+                
+                let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>نام مشتری</th>
+                                <th>تاریخ شروع</th>
+                                <th>مبلغ (USD)</th>
+                                <th>مبلغ (AFN)</th>
+                                <th>کمیسیون (USD)</th>
+                                <th>کمیسیون (AFN)</th>
+                                <th>نرخ روز</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                for (let c of data.customers) {
+                    html += `
+                        <tr>
+                            <td><strong style="color:#fff">${escapeHtml(c.name)}</strong></td>
+                            <td>${c.start_date}</td>
+                            <td>${formatNumber(c.sponsor_amount_usd)}</td>
+                            <td>${formatNumber(c.sponsor_amount_afn)}</td>
+                            <td><span class="commission">${formatNumber(c.commission_usd)}</span></td>
+                            <td><span class="commission">${formatNumber(c.commission_afn)}</span></td>
+                            <td style="color:rgba(180,200,255,0.95)">${formatNumber(c.usd_rate)} AFN</td>
+                        </tr>
+                    `;
+                }
+                
+                html += '</tbody></table>';
+                tableContent.innerHTML = html;
+                
+            } catch (error) {
+                console.error('خطا:', error);
+                tableContent.innerHTML = '<div class="loading">❌ خطا در بارگذاری اطلاعات</div>';
+            }
+        }
+        
+        // انیمیشن شمارش اعداد
+        function animateValue(elementId, end) {
+            const element = document.getElementById(elementId);
+            const duration = 1200;
+            const start = 0;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = Math.floor(start + (end - start) * easeOut);
+                
+                element.textContent = formatNumber(current);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        function formatNumber(num) {
+            return new Intl.NumberFormat('fa-IR').format(num);
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // بارگذاری اولیه
+        document.addEventListener('DOMContentLoaded', loadData);
+        
+        // آپدیت هر 30 ثانیه
+        setInterval(loadData, 30000);
+
+            // 1. غیرفعال کردن کلیک راست ماوس
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        // نمایش یک پیام محترمانه در کنسول (اختیاری)
+        console.log("کلیک راست غیرفعال است.");
+        return false;
+    });
+
+    // 2. غیرفعال کردن کلیدهای میانبر بازرسی (Inspect Element)
+    document.onkeydown = function(e) {
+        // جلوگیری از کلید F12
+        if (e.keyCode == 123) {
+            return false;
+        }
+        
+        // جلوگیری از ترکیب‌های کلیدی رایج برای Inspect
+        if (e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) {
+            return false;
+        }
+        if (e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) {
+            return false;
+        }
+        if (e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) {
+            return false;
+        }
+        
+        // جلوگیری از Ctrl+U (مشاهده سورس کد)
+        if (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) {
+            return false;
+        }
+        
+        // جلوگیری از Ctrl+S (ذخیره صفحه)
+        if (e.ctrlKey && e.keyCode == 'S'.charCodeAt(0)) {
+            return false;
+        }
+    };
+
+    // 3. غیرفعال کردن انتخاب متن (Select Text) برای سخت‌تر کردن کپی کردن
+    document.addEventListener('selectstart', function(e) {
+        e.preventDefault();
+        return false;
+    });
+    
+    // 4. غیرفعال کردن کشیدن و رها کردن تصاویر (Drag & Drop)
+    document.addEventListener('dragstart', function(e) {
+        e.preventDefault();
+        return false;
+    });
+
+    console.log("%c⛔ دسترسی محدود است!", "color: red; font-size: 20px; font-weight: bold;");
+    console.log("%cکپی‌برداری و بازرسی کدهای این سایت ممنوع می‌باشد.", "color: orange; font-size: 14px;");
+    </script>
+</body>
+</html>
